@@ -29,21 +29,24 @@ function check(array $d) : array{
 try{
     if($m ==$GET){
         if(isset($_GET['id'])){
-            if(!id) 
+            if(!id) {
                 send(404,['error' => 'not found']);
-        }
+            }
         $s= $pdo->prepare('SELECT id , name , price , stock FROM products WHERE id=?');
         $s->execute(['$id']);
         $r = $s->fetch(PDO::FETCH_ASSOC);
         $r ? send(200,$r) : our(404,['error=> 'not found]);
-    }
+        }
     send(200,$pdo->query('SELECT id, name , price , stock FROM products ORDER BY id') ->fetchAll(PDO::FETCH_ASSOC));
  }
  if($m=='POST') {
     if(!is_array($input)) 
         send(422,['error' => 'validation' ,'fields'=>['body'=>'invalid']]);
     [$name,$price,$stock]= check($input);
-    $s=$pdo->prepare('SELECT id,name,price,stock FROM products WHERE id = ?');
+    $s = $pdo->prepare('INSERT INTO products (name, price, stock) VALUES (?, ?, ?)');
+    $s->execute([$name, $price, $stock]);
+    $newId = (int)$pdo->lastInsertId();
+    $f=$pdo->prepare('SELECT id,name,price,stock FROM products WHERE id = ?');
     $f->execute([$newId]);
     send(201,$f->fetch(PDO::FETCH_ASSOC));
  }
@@ -56,9 +59,24 @@ try{
             send(404,['error'=>'not found']);
         [$name,$price,$stock] = check($input);
         $s = $pdo->prepare('UPDATE products SET name = ?, price =? , stock = ? WHERE id = ?');
+        $s->execute([$name, $price, $stock, $id]);
+        $f = $pdo->prepare('SELECT id, name, price, stock FROM products WHERE id = ?');
         $f->execute([$id]);
         send(200,$f->fetch(PDO::FETCH_ASSOC));
  }
+ if($m=='DELETE'){
+    if(!$id)
+        send(404,['error' =>'not found']);
+    $s=$pdo->prepare('DELETE FROM products WHERE id =?');
+    $s->execute([$id]);
+    $s->rowCount() ? send(200,['deleted' => true]): 
+    send(404,['error' => 'not found']);
+ }
+  send(405,['error' => 'methos not allowed']);
+}
+catch(Excrption $e){
+    send(500,['error' => 'server error']);
+}
 
 
 
