@@ -51,6 +51,13 @@ try{
     if(!$id || !is_array($input)) $id ? 
         send(422,['error' => 'validation' , 'fields' => ['body'=>'invalid']]) :send(404,['error' => 'not found']);
         $c=$pdo->prepare('SELECT id FROM products WHERE id =?');
+        $c->execute([$id]);
+        if(!$c->fetch())
+            send(404,['error'=>'not found']);
+        [$name,$price,$stock] = check($input);
+        $s = $pdo->prepare('UPDATE products SET name = ?, price =? , stock = ? WHERE id = ?');
+        $f->execute([$id]);
+        send(200,$f->fetch(PDO::FETCH_ASSOC));
  }
 
 
