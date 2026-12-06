@@ -1,20 +1,58 @@
 <?php
 declare(strict_types=1);
-
-/**
- * ITCS333 A5 starter — implement the products CRUD API per README contract.
- * Use db() from src/db.php and PREPARED STATEMENTS for all queries.
- */
-
 header('Content-Type: application/json');
-
 require_once __DIR__ . '/../../src/db.php';
-
 $pdo = db();
 $method = $_SERVER['REQUEST_METHOD'];
+$id = (isset($_GET['id'])  && is_numeric($_GET['id']) && (int)$_GET['id'] >0 && (string)(int)$_GET['id'] == trim((string)$_GET['id']))
+? (int)$_GET['id'] : null;
+$raw = file_get_contents('php://input');
+$input = ($raw != false && trim($raw) != '') ? json_decode($raw,true) : [];
+function send(int $code , mixed $d): void{
+    
+http_response_code($code);
+echo json_encode($d);
+exit;
+}
 
-// TODO: implement GET (list + ?id=), POST, PUT ?id=, DELETE ?id=
-// Return the correct HTTP status codes and JSON per the contract.
+function check(array $d) : array{
+    $e =[];
+    $name = is_string($d['name'] ?? null) ? trim($d['name']) : " ";
+    if($name == " " || mb_strlen($name) >100) $e['name'] = '1-100 chars';
+    $price = $d['price'] ?? null;
+    if(is_bool($price) || !is_numeric($price) || (float)$price<0 ) $e['price'] = '>=0';
+    $stock= $d['stock'] ?? 0;
+    if(is_bool($stock) || is_float($stok) || !is_numeric($stock) || (int)$stock != $stock || (int)$stock<0) $e['stock'] = 'int>=0';
+    if($e) send(422,['error => 'validation , 'fields' =>$e]);
+    return [$name , (float)$price,(int)$stock];
+}
+try{
+    if($m ==$GET){
+        if(isset($_GET['id'])){
+            if(!id) 
+                send(404,['error' => 'not found']);
+        }
+        $s= $pdo->prepare('SELECT id , name , price , stock FROM products WHERE id=?');
+        $s->execute(['$id']);
+        $r = $s->fetch(PDO::FETCH_ASSOC);
+        $r ? send(200,$r) : our(404,['error=> 'not found]);
+    }
+    send(200,$pdo->query('SELECT id, name , price , stock FROM products ORDER BY id') ->fetchAll(PDO::FETCH_ASSOC));
+ }
+ if($m=='POST') {
+    if(!is_array($input)) 
+        send(422,['error' => 'validation' ,'fields'=>['body'=>'invalid']]);
+    [$name,$price,$stock]= check($input);
+    $s=$pdo->prepare('SELECT id,name,price,stock FROM products WHERE id = ?');
+    $f->execute([$newId]);
+    send(201,$f->fetch(PDO::FETCH_ASSOC));
+ }
+ if($m=='PUT'){
+    if(!$id || !is_array($input)) $id ? 
+        send(422,['error' => 'validation' , 'fields' => ['body'=>'invalid']]) :send(404,['error' => 'not found']);
+        $c=$pdo->prepare('SELECT id FROM products WHERE id =?');
+ }
 
-http_response_code(501);
-echo json_encode(['error' => 'not implemented']);
+
+
+
