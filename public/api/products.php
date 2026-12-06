@@ -77,6 +77,7 @@ try{
 catch(Excrption $e){
     send(500,['error' => 'server error']);
 }
+?>
 
 
 
